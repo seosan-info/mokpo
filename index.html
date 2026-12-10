@@ -1951,12 +1951,22 @@ function renderSubs(){
     return;
   }
   if (state.tier === 'kids'){
-    /* 1줄: 거리 · 2줄: 유형 — 두 조건은 AND로 함께 걸린다 */
+    /* 1줄: 거리 · 2줄: 유형 — 두 조건은 AND로 함께 걸린다. 가로 스크롤 위치 유지 */
+    const prevScroll = [...el.subs.querySelectorAll('.subrow.kidbar')].map(r => r.scrollLeft);
     el.subs.classList.add('on');
     el.subs.innerHTML =
       chipRow(null, KID_BANDS.map(([id, label]) => [id, label, kidBandCount(id), state.sub === id]), 'sub', 'kidbar')
       + chipRow('유형', KID_TYPES.map(([id, label]) => [id, label, kidTypeCount(id), state.kt === id])
           .filter(r => r[2] > 0 || r[3] || r[0] === 'all'), 'kt', 'kidbar');
+    el.subs.querySelectorAll('.subrow.kidbar').forEach((r, i) => {
+      if (prevScroll[i]) {
+        const snap = r.style.scrollSnapType;
+        r.style.scrollSnapType = 'none';
+        r.scrollLeft = prevScroll[i];
+        void r.offsetWidth;
+        r.style.scrollSnapType = snap;
+      }
+    });
     return;
   }
   const list = (t && t.subs) || [];
