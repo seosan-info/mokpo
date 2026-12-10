@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<title>subscroll check</title>
+<style>body{font:13px/1.45 monospace;padding:12px}#out{white-space:pre-wrap}</style>
+</head><body>
+<pre id="out">running…</pre>
+<script>
+const SITES = ['gwangju','mokpo','naju','muan','gwangyang','yeosu','suncheon',
+'jinan-muju','gimje','jeongeup','wanju','iksan','gunsan','jeonju',
+'sejong','gongju','nonsan-buyeo','cheonan','asan','boryeong','yesan','naepo',
+'dangjincity','sungyeon','seosancity'];
+const out = document.getElementById('out');
+const lines = [];
+function log(s){ lines.push(s); out.textContent = lines.join('\n'); window.__lines = lines; }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function one(site){
+  const url = 'https://seosan-info.github.io/' + site + '/';
+  let html;
+  try { html = await (await fetch(url, {cache:'no-store'})).text(); }
+  catch(e){ return {site, err:'fetch'}; }
+  const patched = /\[subscroll\]/.test(html);
+  const inj = '<base href="' + url + '">'
+    + '<scr' + 'ipt>window.__errs=[];addEventListener("error",function(e){window.__errs.push(String(e.message))});'
+    + 'addEventListener("unhandledrejection",function(e){window.__errs.push("rej:"+String(e.reason&&e.reason.message))});</scr' + 'ipt>';
+  const f = document.createElement('iframe');
+  f.setAttribute('aria-hidden','true');
+  f.setAttribute('tabindex','-1');
+  f.style.cssText = 'width:390px;height:900px;border:0;position:fixed;left:-4000px;top:0';
+  const loaded = new Promise(r => { f.onload = r; });
+  document.body.appendChild(f);
+  f.srcdoc = html.replace(/<head([^>]*)>/i, '<head$1>' + inj);
+  await loaded;
+  await wait(600);
+  const w = f.contentWindow, d = f.contentDocument;
+  const subs = d.getElementById('subs');
+  let tab = d.querySelector('button[data-tier="kids"]');
+  if (!subs || !tab) { f.remove(); return {site, patched, err:'no_subs_or_tab'}; }
+  tab.click();
+  await wait(400);
+  const rows = () => [...subs.children];
+  const info = rows().map(r => r.className + ':' + r.scrollWidth + '/' + r.clientWidth);
+  // 1) 거리(밴드) 칩 클릭 — 유형 줄(row2) 스크롤 유지 확인
+  const r2 = rows()[1];
+  if (r2) r2.scrollLeft = 140;
+  await wait(100);
+  const before1 = rows().map(r => r.scrollLeft);
+  let band = [...subs.querySelectorAll('button[data-sub]')].filter(b => b.getAttribute('aria-selected') === 'false' || b.getAttribute('aria-pressed') === 'false');
+  band = band[0];
+  const clicked1 = band ? band.textContent.trim() : 'none';
+  if (band) band.click();
+  await wait(400);
+  const after1 = rows().map(r => r.scrollLeft);
+  // 2) 유형 칩 클릭 — 거리 줄(row1) 스크롤 유지 확인
+  const r1 = rows()[0];
+  if (r1) r1.scrollLeft = 120;
+  await wait(100);
+  const before2 = rows().map(r => r.scrollLeft);
+  let kt = [...subs.querySelectorAll('button[data-kt]')].filter(b => b.getAttribute('aria-selected') === 'false' || b.getAttribute('aria-pressed') === 'false');
+  kt = kt[0];
+  const clicked2 = kt ? kt.textContent.trim() : 'none';
+  if (kt) kt.click();
+  await wait(400);
+  const after2 = rows().map(r => r.scrollLeft);
+  // 3) 탭 이동 후 복귀 — 새 탭에서는 0에서 시작해야 자연스러움
+  const other = d.querySelector('button[data-tier="mart"]') || d.querySelector('button[data-tier="place"]') || d.querySelector('button[data-tier="clinic"]');
+  let tierReset = null;
+  if (other) {
+    other.click(); await wait(300);
+    tab = d.querySelector('button[data-tier="kids"]'); tab.click(); await wait(400);
+    tierReset = rows().map(r => r.scrollLeft);
+  }
+  const res = {site, patched, wrapper:/__subTier/.test(String(w.renderSubs)), tier:w.state && w.state.tier,
+    info, clicked1, before1, after1, clicked2, before2, after2, tierReset,
+    errs:(w.__errs || []).slice(0,3)};
+  f.remove();
+  return res;
+}
+
+(async () => {
+  for (const s of SITES) {
+    try { log(JSON.stringify(await one(s))); }
+    catch(e){ log(JSON.stringify({site:s, err:String(e)})); }
+  }
+  log('DONE');
+})();
+</script>
+</body></html>
