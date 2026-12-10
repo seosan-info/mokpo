@@ -4462,10 +4462,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bm.hidden
   </div>
 </div>
 <script>
-/* 상단 복귀 버튼: ?me=1 로 들어온 경우 허브로도 me=1 을 넘긴다 */
+/* 상단 복귀 버튼: ?me=1 또는 통계 제외(statOff) 상태면 허브로도 me=1 을 넘긴다 */
 (function(){
   try {
-    if (/[?&]me=1/.test(location.search)) {
+    if (/[?&]me=1/.test(location.search) || (typeof statOff === 'function' && statOff())) {
       var b = document.getElementById('hubBtn');
       if (b) b.href = 'https://seosan-info.github.io/jeonnam/?me=1';
     }
