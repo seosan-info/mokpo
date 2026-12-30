@@ -2,7 +2,7 @@
 
 전남 목포시 생활정보 한 장: 병의원·약국, 마트·편의점·다이소, 운동·체육, 놀이터, 나들이(1h/2h/3h), 축제·공연, 내주변할인, 시내버스 실시간.
 
-- 라이브: https://seosan-info.github.io/mokpo/
+- 라이브: https://today-local.com/mokpo/
 - 데이터 기준일: 2026-12-10
 - 시내버스: TAGO(국가대중교통정보센터) cityCode 36010 · Cloudflare Worker 프록시
 - 병의원·약국: 건강보험심사평가원 요양기관·E-Gen 정보(카카오맵 상세 경유)
